@@ -1,0 +1,311 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海湖飲料團購點餐｜啟瑞老師</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#e0f2fe,#f0fdfa);color:#0f2a3d}
+header{background:linear-gradient(120deg,#0369a1,#0d9488);color:#fff;padding:18px 20px;position:relative;overflow:hidden}
+header h1{margin:0;font-size:26px}header p{margin:4px 0 0;opacity:.92}.wave{position:absolute;right:10px;bottom:-6px;font-size:44px;opacity:.85}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}
+nav button{border:0;border-radius:999px;padding:9px 16px;background:#fff;cursor:pointer;font-size:15px;box-shadow:0 1px 4px #0002}
+nav button.on{background:#0369a1;color:#fff;font-weight:700}nav button.create{background:#f59e0b;color:#fff;font-weight:700}
+main{padding:16px;max-width:1180px;margin:auto}.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 2px 10px #0369a122}
+.small{font-size:13px;color:#475569}.btn{border:0;border-radius:10px;padding:9px 14px;background:#0369a1;color:#fff;cursor:pointer;font-size:15px;margin:2px;text-decoration:none;display:inline-block}
+.btn.alt{background:#0d9488}.btn.warn{background:#dc2626}.btn.grey{background:#64748b}.btn.amber{background:#f59e0b}
+input,select,textarea{padding:8px;border:1px solid #7dd3fc;border-radius:8px;font-size:15px;margin:2px;font-family:inherit}
+label.f{display:block;margin:10px 0 2px;font-weight:700}
+.tag{display:inline-block;background:#e0f2fe;border-radius:999px;padding:2px 9px;margin:2px;font-size:13px}
+.badge{display:inline-block;border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700;color:#fff}
+.badge.open{background:#16a34a}.badge.closed{background:#64748b}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.shop{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 10px #0369a122;border:2px solid transparent}
+.shop:hover{border-color:#38bdf8}.shop h3{margin:2px 0 6px;font-size:19px}
+.money{font-size:20px;font-weight:800;color:#b45309}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #bae6fd;padding:7px;text-align:center;vertical-align:middle}th{background:#e0f2fe}
+.drinkrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid #bae6fd;border-radius:12px;padding:10px;margin:8px 0;background:#f8fdff}
+.qty{display:inline-flex;align-items:center;gap:6px}.qty button{width:38px;height:38px;border-radius:50%;border:0;background:#0369a1;color:#fff;font-size:20px;cursor:pointer}
+.qty button.minus{background:#e2e8f0;color:#0f2a3d}.qty input{width:52px;text-align:center;font-weight:700}
+.sumbar{display:flex;gap:18px;flex-wrap:wrap;background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:10px 14px;margin:10px 0}
+.sumbar b{font-size:19px;color:#0f766e}.warnbox{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:10px 14px;margin:10px 0}
+footer{text-align:center;color:#475569;padding:20px;font-size:13px}#printArea{display:none}
+@media print{body{background:#fff}header,nav,main,footer{display:none!important}
+#printArea{display:block;font-family:"DFKai-SB","BiauKai","標楷體",serif;color:#000}
+#printArea h2{text-align:center;margin:0 0 4px;font-size:22px}#printArea p{margin:2px 0;font-size:14px}
+#printArea table{font-size:14px}#printArea th,#printArea td{border:1px solid #000;padding:5px 6px;height:9mm}
+#printArea th{background:#eee;height:auto}#printArea thead{display:table-header-group}#printArea tr{page-break-inside:avoid}
+#printArea .chk{font-size:18px;width:14mm}#printArea .amt{text-align:right;white-space:nowrap}
+#printArea .sign{margin-top:10mm;font-size:15px}@page{size:A4 portrait;margin:10mm}}
+</style></head><body>
+<header><h1>🧋 海湖飲料團購點餐 🐬⛵</h1><p>海湖・三角・南崁飲料店菜單＋團購點餐，不用外送平台</p><div class="wave">🌊</div></header>
+<nav>
+<button data-tab="shops" class="on" onclick="tab('shops')">🧋 店家菜單</button>
+<button data-tab="groups" onclick="tab('groups')">🛒 團購列表</button>
+<button data-tab="create" class="create" onclick="tab('create')">＋ 開飲料團</button>
+<button data-tab="admin" onclick="tab('admin')">🔐 管理店家</button>
+<span class="small" id="modeMsg"></span>
+</nav><main>
+<section id="t-shops"><div class="card"><h2 style="margin-top:0">店家菜單</h2>
+<input id="shopSearch" placeholder="🔍 搜尋店家或飲料…" style="width:min(420px,100%)" oninput="renderShops()">
+<select id="areaFilter" onchange="renderShops()"><option value="">全部地區</option><option>海湖</option><option>三角／山腳</option><option>南崁</option></select>
+<p class="small">價格為公開菜單查證值，標「待確認」表示來源未分杯型或價格不一致，下單前請向店家確認；實際以店家為準。</p>
+<div id="shopBox" class="grid"></div></div></section>
+
+<section id="t-groups" style="display:none"><div class="card"><h2 style="margin-top:0">團購列表</h2>
+<button class="btn grey" onclick="reload()">🔄 重新整理</button><div id="groupBox"></div></div></section>
+
+<section id="t-create" style="display:none"><div class="card"><h2 style="margin-top:0">＋ 開飲料團</h2>
+<label class="f">選擇店家 *</label><select id="cShop" style="width:min(420px,100%)"></select>
+<label class="f">團購標題</label><input id="cTitle" placeholder="如：週五飲料團" style="width:min(420px,100%)">
+<label class="f">團購主姓名 *</label><input id="cOrganizer" placeholder="跟團的人會看到" style="width:min(320px,100%)">
+<label class="f">管理密碼 *（至少 4 碼，結單、看統計、收款要用）</label>
+<input id="cPass" type="password" autocomplete="new-password" style="width:min(260px,100%)">
+<input id="cPass2" type="password" autocomplete="new-password" placeholder="再輸入一次" style="width:min(260px,100%)">
+<label class="f">結單時間 *</label><input id="cClose" type="datetime-local">
+<label class="f">說明（取餐方式等，可空）</label><textarea id="cDesc" rows="2" style="width:100%"></textarea>
+<p><button class="btn alt" onclick="createGroup()" style="font-size:17px;padding:12px 22px">🚀 開團</button></p>
+</div></section>
+
+<section id="t-detail" style="display:none"><div id="detailBox"></div></section>
+
+<section id="t-admin" style="display:none"><div class="card"><h2 style="margin-top:0">🔐 管理店家與菜單</h2>
+<p class="small" id="adminMsg">管理員（mis01 學校 Google 帳號）登入後可新增／編輯店家與菜單，存雲端大家都看得到。未登入編輯只存這台裝置。</p>
+<button class="btn" id="loginBtn" onclick="adminLoginToggle()">管理員登入</button>
+<label class="f">店家（選現有編輯，或留空新增）</label><select id="aShop" onchange="loadAdminShop()" style="width:min(420px,100%)"></select>
+<label class="f">店名 *</label><input id="aName" style="width:min(420px,100%)">
+<label class="f">地區</label><select id="aArea"><option>海湖</option><option>三角／山腳</option><option>南崁</option><option>其他</option></select>
+<label class="f">地址</label><input id="aAddr" style="width:min(520px,100%)">
+<label class="f">電話</label><input id="aPhone" style="width:min(260px,100%)">
+<label class="f">店家線上訂餐連結（店家自己的，不要外送平台）</label><input id="aOrder" style="width:min(520px,100%)" placeholder="https://…">
+<label class="f">訂餐備註</label><input id="aOrderNote" style="width:min(520px,100%)">
+<label class="f">菜單來源</label><input id="aSource" style="width:min(520px,100%)">
+<label class="f">菜單（一行一杯：飲料名,M價,L價；沒價格留空）</label>
+<textarea id="aMenu" rows="10" style="width:100%" placeholder="珍珠奶茶,50,60"></textarea>
+<p><button class="btn alt" onclick="saveShop()">💾 儲存店家</button>
+<button class="btn warn" onclick="deleteShop()">刪除此店家</button></p>
+</div></section>
+</main>
+<div id="printArea"></div>
+<footer>海湖飲料團購點餐・管理員啟瑞老師。免登入填姓名點餐；團購主自設管理密碼。</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+Number(n||0).toLocaleString('zh-TW');
+const ADMIN_EMAIL='mis01@mail.hwes.tyc.edu.tw';
+let sb=null;try{sb=supabase.createClient(APP_CONFIG.SUPABASE_URL,APP_CONFIG.SUPABASE_ANON_KEY)}catch(e){}
+let CLOUD=false,ME=null,IS_ADMIN=false,SHOPS=[],GROUPS=[],CUR=null,CART=[],ORDERS=[];
+const SEED_DATE='2026-12-26';
+const SEED=[
+{id:'coco-haihu',name:'CoCo都可 海湖店',area:'海湖',address:'桃園市蘆竹區海湖里海湖東路2號',phone:'03-354-1213',order_url:'https://order.nidin.shop/brand/cocotea',order_note:'都可訂線上點餐（選海湖店）',source:'SipSpot公開菜單／你訂品牌頁，'+SEED_DATE+'查證',menu:[['仙草蜜',35,40],['茉莉綠茶',30,35],['21歲輕烏龍',30,35],['四季春青茶',30,35],['四季珍椰青',45,50],['手採紅茶2.0',30,35]]},
+{id:'leeji-haihu',name:'李記紅茶冰 蘆竹海湖店',area:'海湖',address:'桃園市蘆竹區海湖東路317號',phone:'0916-787-211',order_url:'https://www.leeji-teashop.com/',order_note:'官方網站；訂餐請電話',source:'SipSpot菜單2026-12-12更新，'+SEED_DATE+'查證（中杯／特大杯）',menu:[['李記紅茶冰',30,35],['招牌鮮奶茶',50,55],['豆漿紅茶',40,45],['檸檬紅茶',40,45],['李記冬瓜茶',30,35],['李記麥茶',30,35]]},
+{id:'lin3-nanshan',name:'林三茶研所 蘆竹南山店',area:'三角／山腳',address:'桃園市蘆竹區山腳里南山路三段295號1樓',phone:'03-324-2428',order_url:'',order_note:'訂餐請電話',source:'SipSpot公開菜單（僅大杯價），'+SEED_DATE+'查證',menu:[['白毫綠茶',null,40],['烏瓦紅茶',null,40],['四季青茶',null,40],['黃金烏龍',null,40],['黃金大麥',null,40]]},
+{id:'50lan-nankan',name:'50嵐 桃園南崁店',area:'南崁',address:'桃園市蘆竹區南崁路270號',phone:'',order_url:'https://order.nidin.shop/brand/50lantea',order_note:'你訂線上點餐（選南崁店）',source:'公開菜單（中杯起價，大杯待確認），'+SEED_DATE+'查證',menu:[['茉莉綠茶',35,null],['阿薩姆紅茶',35,null],['四季春青茶',35,null],['黃金烏龍',35,null],['多多綠',45,null],['梅綠',45,null],['波霸青茶',40,null],['波霸紅茶',40,null]]},
+{id:'chingshin-nankan',name:'清心福全 桃園南崁店',area:'南崁',address:'桃園市蘆竹區南崁路125號',phone:'03-222-0918',order_url:'https://www.chingshin.tw/',order_note:'官網進線上點餐',source:'清心福全線上點餐公開菜單（單一價、杯型待確認），'+SEED_DATE+'查證',menu:[['醇蜜普洱奶',65,null],['優多荔枝綠',80,null],['優多鳳梨綠',80,null],['厚雪烏龍奶蓋',60,null]]},
+{id:'tptea-nankan',name:'茶湯會 桃園南崁店',area:'南崁',address:'桃園市蘆竹區南崁路178號',phone:'03-212-1868',order_url:'https://tw.tp-tea.com/menu/index.php?amp%3Bindex_m2_id=178&index_m1_id=17',order_note:'官方菜單頁（2026.04版）',source:'茶湯會官網門市／公開菜單（價格待確認），'+SEED_DATE+'查證',menu:[['觀音拿鐵',70,null],['堅果奶茶',50,null],['波霸奶茶',50,null],['鮮奶茶',45,null],['紅茶',25,null],['綠茶',25,null]]},
+{id:'kebuke-nankan',name:'可不可熟成紅茶 蘆竹南崁店',area:'南崁',address:'桃園市蘆竹區南崁路255號',phone:'03-312-8800',order_url:'https://kebuke.com/news/kbkorder240325/',order_note:'官方LINE線上點餐說明',source:'公開菜單價格不一致，品項先列、價格待確認，'+SEED_DATE+'查證',menu:[['熟成紅茶',null,null],['春芽冷露',null,null],['白玉歐蕾',null,null],['春梅冰茶',null,null],['冷露歐蕾',null,null]]},
+{id:'wanpo-nankan',name:'萬波島嶼紅茶 桃園南崁店',area:'南崁',address:'桃園市蘆竹區南崁路一段66號',phone:'03-352-1541',order_url:'https://page.line.me/301skerj',order_note:'官方LINE線上點餐',source:'公開菜單（MENU爸），'+SEED_DATE+'查證',menu:[['島嶼紅茶',30,35],['萬波奶茶',35,45],['波霸奶茶',40,50],['布丁奶茶',50,60],['烏龍那堤',45,55],['金牌愛玉檸檬',45,60]]}
+].map(s=>({...s,menu:s.menu.map(m=>({name:m[0],m:m[1],l:m[2]}))}));
+function tab(t){document.querySelectorAll('nav button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+['shops','groups','create','admin','detail'].forEach(x=>$('t-'+x).style.display=x===t?'':'none');window.scrollTo(0,0)}
+function localShops(){try{return JSON.parse(localStorage.getItem('drink-shops')||'null')}catch(e){return null}}
+function saveLocalShops(){localStorage.setItem('drink-shops',JSON.stringify(SHOPS))}
+function localGroups(){try{return JSON.parse(localStorage.getItem('drink-groups')||'[]')}catch(e){return[]}}
+function saveLocalGroups(){localStorage.setItem('drink-groups',JSON.stringify(GROUPS))}
+async function reload(){
+ SHOPS=localShops()||JSON.parse(JSON.stringify(SEED));GROUPS=localGroups();CLOUD=false;
+ if(sb){try{
+  const s=await sb.from('drink_shops').select('*').order('area').order('name');
+  if(!s.error){CLOUD=true;if(s.data&&s.data.length)SHOPS=s.data;}
+  const g=await sb.from('drink_groups').select('id,shop_id,shop_name,title,organizer_name,description,close_at,status,menu_snapshot,created_at').order('created_at',{ascending:false});
+  if(!g.error&&g.data)GROUPS=g.data;
+ }catch(e){}}
+ $('modeMsg').textContent=CLOUD?'☁️ 雲端同步中':'📱 本機模式（雲端資料表尚未啟用，資料只存這台裝置）';
+ renderShops();renderGroups();fillShopSelects();
+}
+function priceTxt(v){return v==null||v===''?'待確認':'$'+v}
+function renderShops(){
+ const q=($('shopSearch').value||'').trim(),area=$('areaFilter').value;
+ const list=SHOPS.filter(s=>(!area||s.area===area)&&(!q||s.name.includes(q)||(s.menu||[]).some(m=>m.name.includes(q))));
+ $('shopBox').innerHTML=list.length?list.map(s=>`<div class="shop">
+ <span class="tag">${esc(s.area)}</span><h3>🧋 ${esc(s.name)}</h3>
+ <div class="small">📍 ${esc(s.address||'地址待確認')}<br>📞 ${s.phone?`<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`:'電話待確認'}</div>
+ <table style="margin:8px 0"><tr><th>飲料</th><th>M</th><th>L</th></tr>
+ ${(s.menu||[]).map(m=>`<tr><td style="text-align:left">${esc(m.name)}</td><td>${priceTxt(m.m)}</td><td>${priceTxt(m.l)}</td></tr>`).join('')}</table>
+ <div class="small">來源：${esc(s.source||'')}</div>
+ <p>${s.order_url?`<a class="btn alt" target="_blank" rel="noopener" href="${esc(s.order_url)}">🌐 店家線上訂餐</a>`:''}
+ <button class="btn amber" onclick="startGroup('${esc(s.id)}')">＋ 開這家團</button></p>
+ ${s.order_note?`<div class="small">${esc(s.order_note)}</div>`:''}</div>`).join('')
+ :'<p>找不到店家。</p>';
+}
+function fillShopSelects(){
+ const opts=SHOPS.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}（${esc(s.area)}）</option>`).join('');
+ $('cShop').innerHTML=opts;$('aShop').innerHTML='<option value="">＋ 新增店家</option>'+opts;
+}
+function startGroup(id){tab('create');$('cShop').value=id;
+ const d=new Date(Date.now()+3*3600e3);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+ $('cClose').value=d.toISOString().slice(0,16)}
+function groupOpen(g){return g.status!=='closed'&&new Date(g.close_at)>new Date()}
+function fmtDT(iso){const d=new Date(iso);return d.toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}
+function renderGroups(){
+ $('groupBox').innerHTML=GROUPS.length?GROUPS.map(g=>`<div class="drinkrow">
+ <span class="badge ${groupOpen(g)?'open':'closed'}">${groupOpen(g)?'🟢 點餐中':'⚪ 已結單'}</span>
+ <b>${esc(g.title||g.shop_name+'飲料團')}</b><span>${esc(g.shop_name)}</span>
+ <span class="small">團購主 ${esc(g.organizer_name)}・結單 ${fmtDT(g.close_at)}</span>
+ <button class="btn" onclick="openGroup('${esc(g.id)}')">進去點餐／管理</button></div>`).join('')
+ :'<p>目前沒有團，按「＋ 開飲料團」開第一團。</p>';
+}
+async function createGroup(){
+ const shop=SHOPS.find(s=>s.id===$('cShop').value);if(!shop)return alert('請選店家');
+ const org=$('cOrganizer').value.trim(),pw=$('cPass').value,pw2=$('cPass2').value,close=$('cClose').value;
+ if(!org)return alert('請填團購主姓名');if(pw.length<4)return alert('管理密碼至少 4 碼');
+ if(pw!==pw2)return alert('兩次密碼不一致');if(!close)return alert('請填結單時間');
+ const payload={shop_id:shop.id,shop_name:shop.name,title:$('cTitle').value.trim()||shop.name+'飲料團',
+  organizer_name:org,description:$('cDesc').value.trim(),close_at:new Date(close).toISOString(),
+  menu_snapshot:shop.menu||[]};
+ if(CLOUD&&sb){const{data,error}=await sb.rpc('drink_create_group',{p:payload,p_password:pw});
+  if(error)return alert('開團失敗：'+error.message);
+  sessionStorage.setItem('drink-pass-'+data,pw);await reload();openGroup(data);return;}
+ const g={...payload,id:'local-'+Date.now(),status:'open',pass:pw,orders:[],created_at:new Date().toISOString()};
+ GROUPS.unshift(g);saveLocalGroups();sessionStorage.setItem('drink-pass-'+g.id,pw);renderGroups();openGroup(g.id);
+}
+function openGroup(id){CUR=GROUPS.find(g=>g.id===id);CART=[];ORDERS=[];
+ if(CUR&&CUR.orders)ORDERS=CUR.orders;tab('detail');renderDetail()}
+function addToCart(name,size,price){
+ if(price==null)return alert('這杯價格待確認，請團購主先向店家確認價格、由管理員補上後再點。');
+ CART.push({name,size,price:+price,sugar:'半糖',ice:'少冰',qty:1});renderCart()}
+function cartTotal(){return CART.reduce((s,c)=>s+c.price*c.qty,0)}
+function renderDetail(){
+ const g=CUR;if(!g)return;const open=groupOpen(g);
+ $('detailBox').innerHTML=`<div class="card">
+ <button class="btn grey" onclick="tab('groups')">← 回列表</button>
+ <h2 style="margin:8px 0">🧋 ${esc(g.title)}</h2>
+ <div class="small">${esc(g.shop_name)}・團購主 ${esc(g.organizer_name)}・結單 ${fmtDT(g.close_at)}
+ <span class="badge ${open?'open':'closed'}">${open?'🟢 點餐中':'⚪ 已結單'}</span></div>
+ ${g.description?`<div class="warnbox">${esc(g.description)}</div>`:''}
+ ${open?`<label class="f">訂購人姓名 *</label><input id="buyer" placeholder="填姓名才能送單" style="width:min(320px,100%)">
+ <h3>選飲料</h3>${(g.menu_snapshot||[]).map(m=>`<div class="drinkrow"><b style="min-width:140px">${esc(m.name)}</b>
+ <button class="btn" onclick="addToCart('${esc(m.name)}','M',${m.m==null?'null':+m.m})">M ${priceTxt(m.m)} ＋</button>
+ <button class="btn alt" onclick="addToCart('${esc(m.name)}','L',${m.l==null?'null':+m.l})">L ${priceTxt(m.l)} ＋</button></div>`).join('')}
+ <h3>我的點餐</h3><div id="cartBox"></div>
+ <div class="sumbar"><span>杯數 <b id="cartCups">0</b></span><span>金額 <b id="cartMoney">$0</b></span></div>
+ <button class="btn amber" onclick="submitOrder()" style="font-size:17px;padding:12px 22px">✅ 送出訂單</button>`
+ :'<div class="warnbox">已結單，不能再點餐。</div>'}
+ <h3>🔑 團購主管理</h3>
+ <input id="orgPass" type="password" placeholder="管理密碼" style="width:min(240px,100%)">
+ <button class="btn" onclick="unlock()">解鎖看結單統計</button>
+ <div id="statsBox"></div></div>`;renderCart();
+}
+function renderCart(){const box=$('cartBox');if(!box)return;
+ box.innerHTML=CART.length?CART.map((c,i)=>`<div class="drinkrow"><b>${esc(c.name)} ${c.size}</b><span>${money(c.price)}</span>
+ <select onchange="CART[${i}].sugar=this.value">${['正常糖','少糖','半糖','微糖','無糖'].map(x=>`<option ${x===c.sugar?'selected':''}>${x}</option>`).join('')}</select>
+ <select onchange="CART[${i}].ice=this.value">${['正常冰','少冰','微冰','去冰','熱'].map(x=>`<option ${x===c.ice?'selected':''}>${x}</option>`).join('')}</select>
+ <span class="qty"><button class="minus" onclick="chgQty(${i},-1)">−</button><input value="${c.qty}" readonly><button onclick="chgQty(${i},1)">＋</button></span>
+ <b>${money(c.price*c.qty)}</b><button class="btn warn" onclick="CART.splice(${i},1);renderCart()">刪</button></div>`).join('')
+ :'<p class="small">還沒選飲料，點上面 M／L 加入。</p>';
+ if($('cartCups')){$('cartCups').textContent=CART.reduce((s,c)=>s+c.qty,0);$('cartMoney').textContent=money(cartTotal())}}
+function chgQty(i,d){CART[i].qty=Math.max(1,Math.min(99,CART[i].qty+d));renderCart()}
+async function submitOrder(){
+ const name=($('buyer').value||'').trim();if(!name)return alert('請填訂購人姓名');
+ if(!CART.length)return alert('請先選飲料');
+ if(!confirm(name+' 共 '+CART.reduce((s,c)=>s+c.qty,0)+' 杯，'+money(cartTotal())+'，送出？'))return;
+ const order={buyer_name:name,items:JSON.parse(JSON.stringify(CART)),total:cartTotal()};
+ if(CLOUD&&sb&&!String(CUR.id).startsWith('local-')){
+  const{error}=await sb.rpc('drink_submit_order',{gid:CUR.id,p_order:order});
+  if(error)return alert('送單失敗：'+error.message);
+ }else{CUR.orders=CUR.orders||[];CUR.orders.push({...order,id:'o'+Date.now(),paid:false,picked:false});
+  const i=GROUPS.findIndex(g=>g.id===CUR.id);if(i>=0)GROUPS[i]=CUR;saveLocalGroups();}
+ CART=[];renderDetail();alert('送單成功！'+name+' '+money(order.total));
+}
+async function unlock(){
+ const pw=$('orgPass').value||sessionStorage.getItem('drink-pass-'+CUR.id)||'';
+ if(CLOUD&&sb&&!String(CUR.id).startsWith('local-')){
+  const{data,error}=await sb.rpc('drink_organizer_data',{gid:CUR.id,p_password:pw});
+  if(error)return alert('解鎖失敗：'+error.message);
+  ORDERS=data||[];sessionStorage.setItem('drink-pass-'+CUR.id,pw);
+ }else{if(pw!==CUR.pass&&!IS_ADMIN)return alert('密碼錯誤');ORDERS=CUR.orders||[];}
+ renderStats(pw);
+}
+function renderStats(pw){
+ const cups=ORDERS.reduce((s,o)=>s+(o.items||[]).reduce((a,c)=>a+c.qty,0),0);
+ const total=ORDERS.reduce((s,o)=>s+(+o.total||0),0);
+ const agg={};ORDERS.forEach(o=>(o.items||[]).forEach(c=>{const k=c.name+' '+c.size+' '+c.sugar+' '+c.ice;agg[k]=(agg[k]||0)+c.qty}));
+ $('statsBox').innerHTML=`<div class="sumbar"><span>訂購人 <b>${ORDERS.length}</b></span><span>總杯數 <b>${cups}</b></span><span>團購總額 <b>${money(total)}</b></span></div>
+ <h4>飲料彙總（向店家訂這些）</h4><table><tr><th>飲料</th><th>杯數</th></tr>
+ ${Object.entries(agg).map(([k,v])=>`<tr><td style="text-align:left">${esc(k)}</td><td>${v}</td></tr>`).join('')||'<tr><td colspan="2">尚無訂單</td></tr>'}</table>
+ <h4>每人明細與收款</h4><table><tr><th>訂購人</th><th>明細</th><th>金額</th><th>已收款</th><th>已取餐</th></tr>
+ ${ORDERS.map((o,i)=>`<tr><td>${esc(o.buyer_name)}</td><td style="text-align:left">${(o.items||[]).map(c=>esc(c.name)+' '+c.size+' '+esc(c.sugar)+esc(c.ice)+'×'+c.qty).join('<br>')}</td>
+ <td>${money(o.total)}</td><td><input type="checkbox" ${o.paid?'checked':''} onchange="toggleOrder(${i},'paid',this.checked)"></td>
+ <td><input type="checkbox" ${o.picked?'checked':''} onchange="toggleOrder(${i},'picked',this.checked)"></td></tr>`).join('')}</table>
+ <p><button class="btn amber" onclick="closeGroup()">結單／重開</button>
+ <button class="btn" onclick="printList()">🖨️ 印 A4 收款清單</button>
+ <button class="btn alt" onclick="copyLine()">複製 LINE 結單文案</button></p>`;
+}
+async function toggleOrder(i,field,val){ORDERS[i][field]=val;
+ if(CLOUD&&sb&&ORDERS[i].id){const pw=sessionStorage.getItem('drink-pass-'+CUR.id)||'';
+  const{error}=await sb.rpc('drink_toggle_order',{oid:ORDERS[i].id,p_field:field,p_val:val,p_password:pw});
+  if(error)alert('更新失敗：'+error.message);}
+ else{const gi=GROUPS.findIndex(g=>g.id===CUR.id);if(gi>=0){GROUPS[gi].orders=ORDERS;saveLocalGroups()}}}
+async function closeGroup(){
+ const pw=sessionStorage.getItem('drink-pass-'+CUR.id)||$('orgPass').value||'';
+ const next=groupOpen(CUR)?'closed':'open';
+ if(CLOUD&&sb&&!String(CUR.id).startsWith('local-')){
+  const{error}=await sb.rpc('drink_set_status',{gid:CUR.id,p_status:next,p_password:pw});
+  if(error)return alert('失敗：'+error.message);CUR.status=next;
+ }else{CUR.status=next;CUR.close_at=next==='open'?new Date(Date.now()+86400e3).toISOString():new Date().toISOString();
+  const gi=GROUPS.findIndex(g=>g.id===CUR.id);if(gi>=0)GROUPS[gi]=CUR;saveLocalGroups();}
+ renderGroups();renderDetail();$('orgPass').value=pw;unlock();
+}
+function copyLine(){
+ const cups=ORDERS.reduce((s,o)=>s+(o.items||[]).reduce((a,c)=>a+c.qty,0),0);
+ const total=ORDERS.reduce((s,o)=>s+(+o.total||0),0);
+ const txt=`🧋 ${CUR.title} 結單\n${CUR.shop_name}，共 ${cups} 杯，總額 ${money(total)}\n`+
+ ORDERS.map(o=>`${o.buyer_name} ${money(o.total)}`).join('\n');
+ navigator.clipboard.writeText(txt).then(()=>alert('已複製 LINE 文案'));}
+function printList(){
+ const total=ORDERS.reduce((s,o)=>s+(+o.total||0),0);
+ $('printArea').innerHTML=`<h2>${esc(CUR.title)} 收款清單</h2>
+ <p>店家：${esc(CUR.shop_name)}　團購主：${esc(CUR.organizer_name)}</p>
+ <table><thead><tr><th>訂購人</th><th>明細</th><th>應付</th><th>實收</th><th>已結清</th><th>取餐</th></tr></thead><tbody>
+ ${ORDERS.map(o=>`<tr><td>${esc(o.buyer_name)}</td><td style="text-align:left">${(o.items||[]).map(c=>esc(c.name)+' '+c.size+' '+esc(c.sugar)+esc(c.ice)+'×'+c.qty).join('；')}</td>
+ <td class="amt">${money(o.total)}</td><td></td><td class="chk">□</td><td class="chk">□</td></tr>`).join('')}
+ <tr><td colspan="2"><b>合計</b></td><td class="amt"><b>${money(total)}</b></td><td></td><td></td><td></td></tr>
+ </tbody></table><p class="sign">收款人簽名：＿＿＿＿＿＿＿＿</p>`;
+ window.print();}
+async function adminLoginToggle(){
+ if(!sb)return alert('雲端未啟用');
+ if(ME){await sb.auth.signOut();ME=null;IS_ADMIN=false;$('loginBtn').textContent='管理員登入';return}
+ const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}});
+ if(error)alert('登入失敗：'+error.message);}
+async function checkAuth(){if(!sb)return;const{data}=await sb.auth.getSession();
+ ME=data&&data.session?data.session.user:null;
+ IS_ADMIN=!!(ME&&ME.email===ADMIN_EMAIL);
+ if(ME){$('loginBtn').textContent='登出（'+ME.email+'）';
+  $('adminMsg').textContent=IS_ADMIN?'✅ 管理員已登入，店家編輯存雲端。':'已登入但不是管理員，編輯只存本機。';}}
+function loadAdminShop(){const s=SHOPS.find(x=>x.id===$('aShop').value);
+ if(!s){['aName','aAddr','aPhone','aOrder','aOrderNote','aSource','aMenu'].forEach(id=>$(id).value='');return}
+ $('aName').value=s.name;$('aArea').value=s.area;$('aAddr').value=s.address||'';$('aPhone').value=s.phone||'';
+ $('aOrder').value=s.order_url||'';$('aOrderNote').value=s.order_note||'';$('aSource').value=s.source||'';
+ $('aMenu').value=(s.menu||[]).map(m=>[m.name,m.m??'',m.l??''].join(',')).join('\n');}
+async function saveShop(){
+ const name=$('aName').value.trim();if(!name)return alert('請填店名');
+ const menu=$('aMenu').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+  const p=l.split(/[,，]/);return{name:(p[0]||'').trim(),m:p[1]===''||p[1]==null?null:+p[1],l:p[2]===''||p[2]==null?null:+p[2]}});
+ const shop={id:$('aShop').value||('shop-'+Date.now()),name,area:$('aArea').value,address:$('aAddr').value.trim(),
+  phone:$('aPhone').value.trim(),order_url:$('aOrder').value.trim(),order_note:$('aOrderNote').value.trim(),
+  source:$('aSource').value.trim()||('管理員維護，'+new Date().toISOString().slice(0,10)),menu};
+ if(CLOUD&&IS_ADMIN&&sb){const{error}=await sb.from('drink_shops').upsert(shop);
+  if(error)return alert('雲端儲存失敗：'+error.message);}
+ const i=SHOPS.findIndex(s=>s.id===shop.id);if(i>=0)SHOPS[i]=shop;else SHOPS.push(shop);
+ saveLocalShops();renderShops();fillShopSelects();$('aShop').value=shop.id;
+ alert(CLOUD&&IS_ADMIN?'已存雲端，大家都看得到。':'已存這台裝置（管理員登入後可存雲端）。');}
+async function deleteShop(){const id=$('aShop').value;if(!id)return alert('請先選店家');
+ if(!confirm('刪除這家店？'))return;
+ if(CLOUD&&IS_ADMIN&&sb){const{error}=await sb.from('drink_shops').delete().eq('id',id);
+  if(error)return alert('雲端刪除失敗：'+error.message);}
+ SHOPS=SHOPS.filter(s=>s.id!==id);saveLocalShops();renderShops();fillShopSelects();loadAdminShop();}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+checkAuth().then(reload);
+</script>
+</body></html>
